@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>PC Oyun Market</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+*{box-sizing:border-box;font-family:Arial}
+body{margin:0;background:#0b1220;color:#e5e7eb}
+header{
+  background:#020617;
+  padding:15px 25px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+header h1{margin:0;color:#38bdf8}
+button{
+  background:#2563eb;
+  border:none;
+  color:white;
+  padding:8px 14px;
+  border-radius:6px;
+  cursor:pointer;
+}
+button:hover{background:#1d4ed8}
+.container{padding:20px}
+.games{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+  gap:20px;
+}
+.game{
+  background:#020617;
+  padding:15px;
+  border-radius:10px;
+}
+.price{color:#22c55e;font-weight:bold}
+.hidden{display:none}
+.modal{
+  position:fixed;top:0;left:0;width:100%;height:100%;
+  background:rgba(0,0,0,.7);
+  display:flex;justify-content:center;align-items:center;
+}
+.modal-content{
+  background:#020617;
+  padding:20px;
+  border-radius:10px;
+  width:300px;
+}
+input{
+  width:100%;
+  padding:8px;
+  margin:5px 0;
+  border-radius:5px;
+  border:none;
+}
+.cart{
+  position:fixed;
+  right:10px;bottom:10px;
+  background:#020617;
+  padding:15px;
+  border-radius:10px;
+  width:250px;
+}
+.admin{
+  margin-top:30px;
+  background:#020617;
+  padding:15px;
+  border-radius:10px;
+}
+footer{text-align:center;padding:15px;color:#64748b}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>🎮 PC Oyun Market</h1>
+  <div>
+    <span id="userInfo">Misafir</span>
+    <button onclick="login()">Giriş</button>
+    <button onclick="logout()">Çıkış</button>
+  </div>
+</header>
+
+<div class="container">
+  <h2>Mağaza</h2>
+  <div class="games" id="gameList"></div>
+
+  <div class="admin hidden" id="adminPanel">
+    <h3>Admin Panel</h3>
+    <input id="gameName" placeholder="Oyun adı">
+    <input id="gamePrice" placeholder="Fiyat">
+    <input id="gameDesc" placeholder="Açıklama">
+    <button onclick="addGame()">Oyun Ekle</button>
+  </div>
+</div>
+
+<div class="cart" id="cartBox">
+  <h4>🛒 Sepet</h4>
+  <div id="cartItems"></div>
+  <b id="totalPrice">Toplam: 0₺</b><br><br>
+  <button onclick="checkout()">Satın Al</button>
+</div>
+
+<div class="modal hidden" id="detailModal">
+  <div class="modal-content">
+    <h3 id="dName"></h3>
+    <p id="dDesc"></p>
+    <b id="dPrice"></b><br><br>
+    <button onclick="addToCart()">Sepete Ekle</button>
+    <button onclick="closeModal()">Kapat</button>
+  </div>
+</div>
+
+<footer>© 2026 PC Oyun Market</footer>
+
+<script>
+let currentUser = localStorage.getItem("user");
+let selectedGame = null;
+let cart = JSON.parse(localStorage.getItem("cart")) || [];
+
+let games = JSON.parse(localStorage.getItem("games")) || [
+  {name:"GTA V",price:299,desc:"Açık dünya aksiyon"},
+  {name:"Cyberpunk 2077",price:499,desc:"Gelecek temalı RPG"},
+  {name:"Elden Ring",price:599,desc:"Souls-like efsane"}
+];
+
+function save(){ 
+  localStorage.setItem("games",JSON.stringify(games));
+  localStorage.setItem("cart",JSON.stringify(cart));
+}
+
+function renderGames(){
+  const g=document.getElementById("gameList");
+  g.innerHTML="";
+  games.forEach((x,i)=>{
+    g.innerHTML+=`
+    <div class="game">
+      <h3>${x.name}</h3>
+      <div class="price">${x.price}₺</div>
+      <button onclick="openDetail(${i})">Detay</button>
+      ${currentUser==="admin"?`<button onclick="deleteGame(${i})">Sil</button>`:""}
+    </div>`;
+  });
+}
+
+function login(){
+  const u=prompt("Kullanıcı adı:");
+  const p=prompt("Şifre:");
+  if(!u||!p)return;
+  localStorage.setItem("user",u);
+  currentUser=u;
+  updateUI();
+}
+
+function logout(){
+  localStorage.removeItem("user");
+  currentUser=null;
+  updateUI();
+}
+
+function updateUI(){
+  document.getElementById("userInfo").innerText=currentUser||"Misafir";
+  document.getElementById("adminPanel")
+    .classList.toggle("hidden",currentUser!=="admin");
+  renderGames(); renderCart();
+}
+
+function openDetail(i){
+  selectedGame=games[i];
+  dName.innerText=selectedGame.name;
+  dDesc.innerText=selectedGame.desc;
+  dPrice.innerText=selectedGame.price+"₺";
+  detailModal.classList.remove("hidden");
+}
+
+function closeModal(){detailModal.classList.add("hidden")}
+
+function addToCart(){
+  if(!currentUser){alert("Giriş yap");return;}
+  cart.push(selectedGame);
+  save(); renderCart(); closeModal();
+}
+
+function renderCart(){
+  let t=0;
+  cartItems.innerHTML="";
+  cart.forEach(x=>{
+    cartItems.innerHTML+=x.name+" - "+x.price+"₺<br>";
+    t+=x.price;
+  });
+  totalPrice.innerText="Toplam: "+t+"₺";
+}
+
+function checkout(){
+  if(cart.length===0)return;
+  alert("Satın alındı!");
+  cart=[]; save(); renderCart();
+}
+
+function addGame(){
+  games.push({
+    name:gameName.value,
+    price:+gamePrice.value,
+    desc:gameDesc.value
+  });
+  save(); renderGames();
+}
+
+function deleteGame(i){
+  games.splice(i,1); save(); renderGames();
+}
+
+updateUI();
+</script>
+
+</body>
+</html>
